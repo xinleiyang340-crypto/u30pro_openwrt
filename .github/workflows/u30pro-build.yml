@@ -19,6 +19,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod qemu-user-static binfmt-support dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
           sudo update-binfmts --enable qemu-aarch64
+      - name: Restore TTL helper execute permission
+        run: chmod +x openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/ttl-engine
       - name: Build from pinned public inputs
         run: sudo python3 tools/build-release.py build --workspace "$RUNNER_TEMP/u30pro-build" --jobs 4 --label public-ci
       - uses: actions/upload-artifact@v4
