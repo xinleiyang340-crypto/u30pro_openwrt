@@ -16,9 +16,9 @@ def load(name):
     return runpy.run_path(str(TOP/'tools'/name))
 
 
-def call(*args):
+def call(*args, env=None):
     print('Build step: '+' '.join(map(str, args)), flush=True)
-    subprocess.run(list(map(str, args)), cwd=TOP, check=True)
+    subprocess.run(list(map(str, args)), cwd=TOP, check=True, env=env)
 
 
 def root_image(work, layout):
@@ -98,7 +98,9 @@ def main():
     call(sys.executable, TOP/'tools/u30pro-runtime.py')
     package['sources']()
     package['finish']()
-    call('sh', TOP/'tools/test-u30pro-native.sh')
+    call('sh', TOP/'tools/test-u30pro-native.sh',
+         env=dict(os.environ, U30PRO_ROOTFS_IMAGE=layout['rootfs_image'],
+                  U30PRO_TEST_ROOT=str(package['ROOT'])))
     call(sys.executable, TOP/'tools/test-u30pro-root.py')
     call(sys.executable, TOP/'tests/u30pro_boot_adapter.py')
     wrapped = package['STAGE']/'Image.wrapped'
