@@ -25,7 +25,7 @@
       "sha256": "76a581faaedf3d38ae1d586229660669ed910e17a8243d50ea2ab526239a5d90"
     },
     "busybox": {
-      "url": "https://busybox.net/downloads/busybox-1.37.0.tar.bz2",
+      "url": "https://sources.openwrt.org/busybox-1.37.0.tar.bz2",
       "sha256": "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4"
     },
     "json-c": {
