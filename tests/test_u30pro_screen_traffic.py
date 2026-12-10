@@ -322,9 +322,10 @@ panel.screen_on=true;
         self.native(4)
 
     def test_actual_ubusd_accounting_and_feeder_lifecycle(self):
+        image = os.environ.get('U30PRO_ROOTFS_IMAGE', 'mu300-openwrt-ra-native:25.12.5')
         result = subprocess.run(['docker','run','--rm','--network','none','--cpus=1','--memory=128m',
             '--mount',f'type=bind,src={TOP},dst=/src,readonly', '--entrypoint','/bin/sh',
-            'mu300-openwrt-ra-native:25.12.5','/src/tests/u30pro_screen_traffic_rpc.sh'],
+            image,'/src/tests/u30pro_screen_traffic_rpc.sh'],
             capture_output=True,text=True,timeout=40)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 

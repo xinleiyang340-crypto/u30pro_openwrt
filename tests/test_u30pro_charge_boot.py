@@ -10,7 +10,7 @@ import unittest
 
 TOP = Path(__file__).resolve().parents[1]
 OVERLAY = TOP/'devices/u30pro/overlay'
-IMAGE = 'mu300-openwrt-ra-native:25.12.5'
+IMAGE = os.environ.get('U30PRO_ROOTFS_IMAGE', 'mu300-openwrt-ra-native:25.12.5')
 GATE = '/source/devices/u30pro/overlay/usr/libexec/u30pro-charge-mode'
 
 
@@ -204,11 +204,13 @@ esac''')
         command=['docker','run','--rm','--init','--name',container,'-d',
                  '-v',str(TOP)+':/source:ro','-v',str(self.root)+':/fixture',
                  '-v',str(OVERLAY/'usr/share/ucode/mu300/charger-boot.uc')+':/usr/share/ucode/mu300/charger-boot.uc:ro',
-                 '-e','U30PRO_CHARGE_ROOT=/fixture',IMAGE,'ucode',GATE]
+                 '-e','U30PRO_CHARGE_ROOT=/fixture','--entrypoint','/bin/sh',IMAGE,
+                 '-c', 'printf "%s\\n" "$$" > /tmp/charge-boot.pid; exec ucode "$1"', 'sh', GATE]
         subprocess.run(command,check=True,capture_output=True)
         try:
             time.sleep(2)
-            pid=subprocess.check_output(['docker','exec',container,'pidof','ucode'],text=True).strip()
+            pid=subprocess.check_output(
+                ['docker','exec',container,'cat','/tmp/charge-boot.pid'],text=True).strip()
             def ticks():
                 raw=subprocess.check_output(['docker','exec',container,'cat','/proc/'+pid+'/stat'],text=True)
                 fields=raw[raw.rfind(')')+2:].split()

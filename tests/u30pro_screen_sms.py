@@ -7,7 +7,7 @@ import unittest
 
 TOP=Path(__file__).resolve().parents[1]
 NATIVE=TOP/'devices/u30pro/native/tools'
-ROOT=Path('/home/kano/openwrt-build/package-work/u30pro-release/root')
+ROOT=Path(os.environ.get('U30PRO_TEST_ROOT', '/home/kano/openwrt-build/package-work/u30pro-release/root'))
 
 
 @unittest.skipUnless(os.name=='posix','native screen simulator')
@@ -157,7 +157,7 @@ print('PASS real feeder: scoped read, backend-confirmed counts, full body, failu
         with tempfile.TemporaryDirectory(prefix='screen-sms-',dir=ROOT/'tmp') as directory:
             base=Path(directory);(base/'test.uc').write_text(program)
             r=subprocess.run(['docker','run','--rm','--platform','linux/arm64','-v',str(ROOT)+':/target',
-                '--entrypoint','/bin/sh','u30pro-rootfs:25.12.5','-ec',
+                '--entrypoint','/bin/sh',os.environ.get('U30PRO_ROOTFS_IMAGE','u30pro-rootfs:25.12.5'),'-ec',
                 'chroot /target /usr/bin/ucode /tmp/'+base.name+'/test.uc'],capture_output=True,text=True,timeout=30)
             self.assertEqual(r.returncode,0,r.stdout+r.stderr)
             self.assertIn('PASS real feeder',r.stdout)

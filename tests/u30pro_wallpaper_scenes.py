@@ -98,10 +98,11 @@ int main(void) {
             (base/'rpc-wrapper').write_bytes(
                 (NATIVE/'ui/native-control/overlay/usr/libexec/rpcd/u30pro-wallpaper').read_bytes())
             name = 'wallpaper-scenes-'+uuid.uuid4().hex[:8]
+            image = os.environ.get('FLOW_TEST_IMAGE') or os.environ.get(
+                'U30PRO_ROOTFS_IMAGE', 'mu300-openwrt-base:25.12.5')
             subprocess.run(['docker','run','-d','--network','none','--platform','linux/arm64',
                             '--name',name,'-v',str(base)+':/fixture','-e','PATH=/fixture/bin:/usr/sbin:/usr/bin:/sbin:/bin',
-                            os.environ.get('FLOW_TEST_IMAGE','mu300-openwrt-base:25.12.5'),
-                            '/bin/sleep','180'],check=True,stdout=subprocess.DEVNULL)
+                            image,'/bin/sleep','180'],check=True,stdout=subprocess.DEVNULL)
             try:
                 signature = json.loads(subprocess.check_output(
                     ['docker','exec',name,'/bin/sh','/fixture/rpc-wrapper','list'],text=True))
