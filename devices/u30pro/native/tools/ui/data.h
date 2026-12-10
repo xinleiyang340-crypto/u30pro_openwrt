@@ -372,9 +372,7 @@ static int feed_load(void)
 	static time_t last_mtime;
 	static long last_nsec, last_size = -1;
 	struct stat st;
-	char path[96];
-
-	snprintf(path, sizeof path, "%s/feed.kv", UI_RUN);
+	static const char path[] = UI_RUN "/feed.kv";
 	if (stat(path, &st)) return 0;
 	if (st.st_mtime == last_mtime && st.st_mtim.tv_nsec == last_nsec && st.st_size == last_size) return 0;
 	last_mtime = st.st_mtime;
