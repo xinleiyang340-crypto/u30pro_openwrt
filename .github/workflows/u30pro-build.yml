@@ -48,14 +48,16 @@ jobs:
           tar --extract --gzip --file "$archive" --directory "$root" --no-same-owner
           test -x "$root/usr/bin/ucode"
           test -d "$root/tmp"
-          export U30PRO_TEST_ROOT="$root"
-          U30PRO_ROOTFS_IMAGE=$(cat "$RUNNER_TEMP/u30pro-test-image")
-          export U30PRO_ROOTFS_IMAGE
-          python3 tests/u30pro_screen_sms.py
-          python3 -m unittest discover -v -s tests -p test_u30pro_screen_traffic.py
-          python3 tests/u30pro_wallpaper_scenes.py
-          python3 tests/test_u30pro_charge_boot.py
-          python3 tests/u30pro_battery_history.py
+          image=$(cat "$RUNNER_TEMP/u30pro-test-image")
+          test_tmp=$(mktemp -d "$RUNNER_TEMP/u30pro-preflight.XXXXXX")
+          # Match build-release.py, which runs tests as root with its own TMPDIR.
+          test_python=(sudo env "U30PRO_TEST_ROOT=$root" "U30PRO_ROOTFS_IMAGE=$image"
+                       "TMPDIR=$test_tmp" PYTHONDONTWRITEBYTECODE=1 python3)
+          "${test_python[@]}" tests/u30pro_screen_sms.py
+          "${test_python[@]}" -m unittest discover -v -s tests -p test_u30pro_screen_traffic.py
+          "${test_python[@]}" tests/u30pro_wallpaper_scenes.py
+          "${test_python[@]}" tests/test_u30pro_charge_boot.py
+          "${test_python[@]}" tests/u30pro_battery_history.py
       - name: Build from pinned public inputs
         id: build
         if: ${{ !inputs.preflight_only }}
