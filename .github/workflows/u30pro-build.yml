@@ -2,6 +2,11 @@ name: U30 Pro public-source build
 
 on:
   workflow_dispatch:
+    inputs:
+      preflight_only:
+        description: Run the OpenWrt integration tests without building firmware
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,15 +26,52 @@ jobs:
           sudo update-binfmts --enable qemu-aarch64
       - name: Restore TTL helper execute permission
         run: chmod +x openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/ttl-engine
+      - name: Test OpenWrt integration before compiling the kernel
+        run: |
+          root="$RUNNER_TEMP/u30pro-test-root"
+          archive="$RUNNER_TEMP/u30pro-build/cache/u30pro-root/openwrt-25.12.5-armsr-armv8-rootfs.tar.gz"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import runpy
+
+          tmp = Path(os.environ['RUNNER_TEMP'])
+          work = tmp / 'u30pro-build'
+          bootstrap = runpy.run_path('tools/u30pro-bootstrap.py')
+          bootstrap['fetch'](bootstrap['LOCK']['assets']['rootfs'],
+                             work / 'cache/u30pro-root/openwrt-25.12.5-armsr-armv8-rootfs.tar.gz')
+          _, _, layout = runpy.run_path('tools/build-settings.py')['settings'](workspace=work)
+          runpy.run_path('tools/u30pro-build-all.py')['root_image'](work, layout)
+          (tmp / 'u30pro-test-image').write_text(layout['rootfs_image'])
+          PY
+          mkdir -p "$root"
+          tar --extract --gzip --file "$archive" --directory "$root" --no-same-owner
+          test -x "$root/usr/bin/ucode"
+          test -d "$root/tmp"
+          export U30PRO_TEST_ROOT="$root"
+          U30PRO_ROOTFS_IMAGE=$(cat "$RUNNER_TEMP/u30pro-test-image")
+          export U30PRO_ROOTFS_IMAGE
+          python3 tests/u30pro_screen_sms.py
+          python3 -m unittest discover -v -s tests -p test_u30pro_screen_traffic.py
+          python3 tests/u30pro_wallpaper_scenes.py
+          python3 tests/test_u30pro_charge_boot.py
+          python3 tests/u30pro_battery_history.py
       - name: Build from pinned public inputs
-        run: sudo python3 tools/build-release.py build --workspace "$RUNNER_TEMP/u30pro-build" --jobs 4 --label public-ci
+        id: build
+        if: ${{ !inputs.preflight_only }}
+        run: |
+          if ! sudo python3 tools/build-release.py build --workspace "$RUNNER_TEMP/u30pro-build" --jobs 4 --label public-ci; then
+            sudo find out/build-logs -name command.log -exec tail -n 60 {} \; || true
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.preflight_only }}
         with:
           name: u30pro-openwrt
           path: release/*
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ failure() && steps.build.outcome == 'failure' }}
         with:
           name: u30pro-build-logs
           path: out/build-logs/
