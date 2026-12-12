@@ -22,7 +22,7 @@ jobs:
       - name: Build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pil build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod qemu-user-static binfmt-support dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          sudo apt-get install -y python3-pil python3-lz4 build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod qemu-user-static binfmt-support dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
           sudo update-binfmts --enable qemu-aarch64
       - name: Test wallpaper tiles with system Python
         run: sudo /usr/bin/python3 -B tests/u30pro_wallpaper_tiles.py
