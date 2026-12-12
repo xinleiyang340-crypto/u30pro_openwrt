@@ -22,8 +22,24 @@ jobs:
       - name: Build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pil python3-lz4 build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod qemu-user-static binfmt-support dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          sudo apt-get install -y python3-pil python3-lz4 busybox-static dash build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod qemu-user-static binfmt-support dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
           sudo update-binfmts --enable qemu-aarch64
+      - name: Check system Python and offline storage fixtures
+        run: |
+          sudo /usr/bin/python3 -B - <<'PY'
+          import lz4.block, PIL.Image, shutil
+          raw = b'u30pro' * 4096
+          assert lz4.block.decompress(lz4.block.compress(raw)) == raw
+          tools = 'docker git make gcc clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-size llvm-strip cmake zstd xz lz4 patch cpio openssl depmod modinfo readelf pahole aarch64-linux-gnu-g++ aarch64-linux-gnu-strip chroot busybox'
+          missing = [name for name in tools.split() if not shutil.which(name)]
+          if missing:
+              raise SystemExit('Missing host tools: ' + ', '.join(missing))
+          PY
+          sudo docker info --format '{{.ServerVersion}}'
+          fixture=$(mktemp -d "$RUNNER_TEMP/storage-test.XXXXXX")
+          mkdir -p "$fixture/artifacts/u30pro-tools"
+          ln -s "$(command -v busybox)" "$fixture/artifacts/u30pro-tools/busybox"
+          sudo env "U30PRO_WORKSPACE=$fixture" "TMPDIR=$fixture" /usr/bin/python3 -B tests/u30pro_uninstall_storage.py -v
       - name: Test wallpaper tiles with system Python
         run: sudo /usr/bin/python3 -B tests/u30pro_wallpaper_tiles.py
       - name: Restore TTL helper execute permission
@@ -64,6 +80,15 @@ jobs:
         id: build
         if: ${{ !inputs.preflight_only }}
         run: |
+          (
+            while sleep 120; do
+              date -u
+              ps -eo pid,ppid,stat,pcpu,etime,comm --sort=-pcpu | head -n 9 || true
+              sudo find out/build-logs -name command.log -printf '%TY-%Tm-%Td %TH:%TM:%TS UTC %s bytes\n' -exec tail -n 2 {} \; 2>/dev/null | cut -c1-200 || true
+            done
+          ) &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true' EXIT
           if ! sudo /usr/bin/python3 tools/build-release.py build --workspace "$RUNNER_TEMP/u30pro-build" --jobs 4 --label public-ci; then
             sudo find out/build-logs -name command.log -exec tail -n 60 {} \; || true
             exit 1
