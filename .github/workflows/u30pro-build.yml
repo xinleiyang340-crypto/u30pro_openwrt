@@ -22,8 +22,10 @@ jobs:
       - name: Build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod qemu-user-static binfmt-support dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          sudo apt-get install -y python3-pil build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod qemu-user-static binfmt-support dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
           sudo update-binfmts --enable qemu-aarch64
+      - name: Test wallpaper tiles with system Python
+        run: sudo /usr/bin/python3 -B tests/u30pro_wallpaper_tiles.py
       - name: Restore TTL helper execute permission
         run: chmod +x openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/ttl-engine
       - name: Test OpenWrt integration before compiling the kernel
@@ -62,7 +64,7 @@ jobs:
         id: build
         if: ${{ !inputs.preflight_only }}
         run: |
-          if ! sudo python3 tools/build-release.py build --workspace "$RUNNER_TEMP/u30pro-build" --jobs 4 --label public-ci; then
+          if ! sudo /usr/bin/python3 tools/build-release.py build --workspace "$RUNNER_TEMP/u30pro-build" --jobs 4 --label public-ci; then
             sudo find out/build-logs -name command.log -exec tail -n 60 {} \; || true
             exit 1
           fi
